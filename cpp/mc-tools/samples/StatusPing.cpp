@@ -2,46 +2,39 @@
 #include <sys/socket.h>
 #include <iomanip>
 #include "mctools/SocketClient.hpp"
-#include "mctools/PacketWriter.hpp"
-#include "mctools/PacketReader.hpp"
+#include "mctools/DataWriter.hpp"
+#include "mctools/DataReader.hpp"
+#include "mctools/Utils.hpp"
 
-using namespace mywheels;
-
-void printHex(const std::vector<std::uint8_t> &data) {
-  std::cout << std::hex << std::setfill('0');
-  for (std::uint8_t byte : data) {
-    std::cout << std::setw(2) << static_cast<int>(byte) << " ";
-  }
-  std::cout << std::dec << std::endl;
-}
+using namespace mywheels::mctools;
 
 int main() {
-  // std::string host = "raspberrypi.local";
-  std::string host = "mc.hypixel.net";
+  std::string host = "raspberrypi.local";
+  // std::string host = "mc.hypixel.net";
   std::string port = "25565";
 
-  SocketClient socketClient(host, port, SOCK_STREAM);
-  PacketWriter packetWriter;
-  packetWriter.writeVarInt(775);
-  packetWriter.writeString(host);
-  packetWriter.writeUint16(std::stoi(port));
-  packetWriter.writeVarInt(1);
-  auto packet = packetWriter.getPacket(0);
-  printHex(packet);
-  socketClient.sendData(packet);
+  SocketClient socketClient(host, port, Protocol::JavaEdition);
+  DataWriter dataWriter;
+  dataWriter.writeVarInt(775);
+  dataWriter.writeString(host);
+  dataWriter.writeUint16(std::stoi(port));
+  dataWriter.writeVarInt(1);
+  auto data = dataWriter.getDataJE(0);
+  Utils::printHex(data);
+  socketClient.sendData(data);
 
-  packetWriter.clear();
+  dataWriter.clear();
 
   // Status Request
-  packet = packetWriter.getPacket(0);
-  printHex(packet);
-  socketClient.sendData(packet);
+  data = dataWriter.getDataJE(0);
+  Utils::printHex(data);
+  socketClient.sendData(data);
 
   // Status Response
   std::vector<std::uint8_t> response;
   socketClient.receiveData(response);
-  printHex(response);
-  PacketReader packetReader(response);
+  Utils::printHex(response);
+  DataReader packetReader(response);
   auto packetLength = packetReader.readVarInt();
   auto packetId = packetReader.readVarInt();
   auto jsonResponse = packetReader.readString();
@@ -50,16 +43,16 @@ int main() {
   std::cout << "JSON Response: " << jsonResponse << std::endl;
 
   // Ping Request
-  packetWriter.clear();
-  packetWriter.writeInt64(0x000000000014dc4c);
-  packet = packetWriter.getPacket(1);
-  printHex(packet);
-  socketClient.sendData(packet);
+  dataWriter.clear();
+  dataWriter.writeInt64(0x000000000014dc4c);
+  data = dataWriter.getDataJE(1);
+  Utils::printHex(data);
+  socketClient.sendData(data);
 
   // Ping Response
   socketClient.receiveData(response);
-  printHex(response);
-  packetReader = PacketReader(response);
+  Utils::printHex(response);
+  packetReader = DataReader(response);
   packetLength = packetReader.readVarInt();
   packetId = packetReader.readVarInt();
   auto pingResponse = packetReader.readInt64();

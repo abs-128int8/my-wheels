@@ -5,7 +5,7 @@
 #include <vector>
 #include <netinet/in.h>
 
-namespace mywheels {
+namespace mywheels::mctools {
   class UDPSocketClient {
   private:
     int _socketFileDescriptor;
@@ -16,7 +16,7 @@ namespace mywheels {
     UDPSocketClient(const std::string &host, const std::string &port);
     ~UDPSocketClient();
 
-    ssize_t sendPacket(const std::vector<std::uint8_t> &data);
-    std::vector<std::uint8_t> receivePacket();
+    ssize_t sendData(const std::vector<std::uint8_t> &data);
+    std::vector<std::uint8_t> receiveData();
   };
-} // namespace mywheels
+} // namespace mywheels::mctools

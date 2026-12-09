@@ -3,22 +3,29 @@
 #include <unistd.h>
 #include <stdexcept>
 #include "mctools/SocketClient.hpp"
-#include "mctools/PacketReader.hpp"
+#include "mctools/DataReader.hpp"
 #include "mctools/UDPSocketClient.hpp"
 
-namespace mywheels {
-  SocketClient::SocketClient(const std::string &nodeName, const std::string &serviceName, int socketType) {
-    if (socketType != SOCK_STREAM && socketType != SOCK_DGRAM) {
-      throw std::invalid_argument("Invalid socket type. Use SOCK_STREAM or SOCK_DGRAM.");
+namespace mywheels::mctools {
+  SocketClient::SocketClient(const std::string &nodeName, const std::string &serviceName, Protocol protocol) :
+    _protocol(protocol) {
+    switch (protocol) {
+    case Protocol::JavaEdition:
+      _socketType = SOCK_STREAM;
+      break;
+    case Protocol::Query:
+      _socketType = SOCK_DGRAM;
+      break;
+    default:
+      throw std::invalid_argument("Unsupported protocol");
     }
-    _socketType = socketType;
 
     struct addrinfo hints;
     struct addrinfo *results;
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
-    hints.ai_socktype = socketType;
+    hints.ai_socktype = _socketType;
 
     if (getaddrinfo(nodeName.c_str(), serviceName.c_str(), &hints, &results) != 0) {
       throw std::runtime_error("getaddrinfo() failed");
@@ -80,42 +87,47 @@ namespace mywheels {
 
   ssize_t SocketClient::receiveData(std::vector<std::uint8_t> &data) {
     data.clear();
-    if (_socketType == SOCK_STREAM) {
-      return receiveDataTcp(data);
-    } else if (_socketType == SOCK_DGRAM) {
-      return receiveDataUdp(data);
+    if (_protocol == Protocol::JavaEdition) {
+      return receiveDataJE(data);
+    } else if (_protocol == Protocol::Query) {
+      return receiveDataQuery(data);
     } else {
-      throw std::runtime_error("Unsupported socket type");
+      throw std::runtime_error("Unsupported protocol");
     }
   }
 
-  ssize_t SocketClient::receiveDataTcp(std::vector<std::uint8_t> &data) {
-    std::uint8_t buffer[4096];
+  ssize_t SocketClient::receiveDataJE(std::vector<std::uint8_t> &data) {
+    std::vector<std::uint8_t> buffer(4096);
     ssize_t totalReceived = 0;
-    ssize_t result = recv(_socketFileDescriptor, buffer, sizeof(buffer), 0);
-    std::uint32_t packetLength = readVarInt(buffer, result);
-    data.insert(data.end(), buffer, buffer + result);
+    ssize_t result = recv(_socketFileDescriptor, buffer.data(), buffer.size(), 0);
+    if (result < 0) {
+      throw std::runtime_error("recv() failed");
+    }
+
+    DataReader packetReader(buffer);
+    auto packetLength = packetReader.readVarInt();
+    data.insert(data.end(), buffer.begin(), buffer.begin() + result);
     totalReceived += result;
 
     while (totalReceived < packetLength) {
-      result = recv(_socketFileDescriptor, buffer, sizeof(buffer), 0);
+      result = recv(_socketFileDescriptor, buffer.data(), buffer.size(), 0);
       if (result <= 0) {
         throw std::runtime_error("recv() failed or connection closed");
       }
-      data.insert(data.end(), buffer, buffer + result);
+      data.insert(data.end(), buffer.begin(), buffer.begin() + result);
       totalReceived += result;
     }
 
     return totalReceived;
   }
 
-  ssize_t SocketClient::receiveDataUdp(std::vector<std::uint8_t> &data) {
-    std::uint8_t buffer[4096];
-    ssize_t result = recv(_socketFileDescriptor, buffer, sizeof(buffer), 0);
+  ssize_t SocketClient::receiveDataQuery(std::vector<std::uint8_t> &data) {
+    std::vector<std::uint8_t> buffer(4096);
+    ssize_t result = recv(_socketFileDescriptor, buffer.data(), buffer.size(), 0);
     if (result < 0) {
       throw std::runtime_error("recv() failed");
     }
-    data.insert(data.end(), buffer, buffer + result);
+    data.insert(data.end(), buffer.begin(), buffer.begin() + result);
     return result;
   }
-} // namespace mywheels
+} // namespace mywheels::mctools

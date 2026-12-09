@@ -8,7 +8,7 @@
 #include "mctools/UDPSocketClient.hpp"
 #include "mctools/Utils.hpp"
 
-namespace mywheels {
+namespace mywheels::mctools {
   UDPSocketClient::UDPSocketClient(const std::string &host, const std::string &port) {
     _socketFileDescriptor = socket(AF_INET, SOCK_RAW, IPPROTO_UDP);
     if (_socketFileDescriptor < 0) {
@@ -45,7 +45,7 @@ namespace mywheels {
     }
   }
 
-  ssize_t UDPSocketClient::sendPacket(const std::vector<std::uint8_t> &data) {
+  ssize_t UDPSocketClient::sendData(const std::vector<std::uint8_t> &data) {
     // UDP Header
     struct udphdr udpHeader{};
     udpHeader.source = 0;
@@ -79,7 +79,7 @@ namespace mywheels {
     return send(_socketFileDescriptor, packet.data(), packet.size(), 0);
   }
 
-  std::vector<std::uint8_t> UDPSocketClient::receivePacket() {
+  std::vector<std::uint8_t> UDPSocketClient::receiveData() {
     std::vector<std::uint8_t> buffer(65536);
     ssize_t bytesRead = 0;
     while (true) {
@@ -103,4 +103,4 @@ namespace mywheels {
     buffer.resize(bytesRead);
     return buffer;
   }
-} // namespace mywheels
+} // namespace mywheels::mctools

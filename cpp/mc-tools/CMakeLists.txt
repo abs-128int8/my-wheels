@@ -19,9 +19,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIR})
 
 add_library(mywheelsmctools STATIC
   src/SocketClient.cpp
-  src/PacketWriter.cpp
-  src/PacketReader.cpp
+  src/DataWriter.cpp
+  src/DataReader.cpp
   src/UDPSocketClient.cpp
+  src/TCPSocketClient.cpp
   src/Utils.cpp)
 
 set_target_properties(mywheelsmctools PROPERTIES
@@ -56,12 +57,32 @@ target_compile_options(mctools_query PRIVATE
   $<$<CONFIG:Release>: -O3 -march=native>
 )
 
-add_executable(mctools_test
-  samples/Test.cpp)
+add_executable(mctools_udp_test
+  samples/UDPTest.cpp)
 
-target_link_libraries(mctools_test PRIVATE mywheelsmctools)
+target_link_libraries(mctools_udp_test PRIVATE mywheelsmctools)
 
-target_compile_options(mctools_test PRIVATE
+target_compile_options(mctools_udp_test PRIVATE
+  $<$<CONFIG:Debug>: -Wall -Wextra -pedantic -O0 -g>
+  $<$<CONFIG:Release>: -O3 -march=native>
+)
+
+add_executable(mctools_tcp_test
+  samples/TCPTest.cpp)
+
+target_link_libraries(mctools_tcp_test PRIVATE mywheelsmctools)
+
+target_compile_options(mctools_tcp_test PRIVATE
+  $<$<CONFIG:Debug>: -Wall -Wextra -pedantic -O0 -g>
+  $<$<CONFIG:Release>: -O3 -march=native>
+)
+
+add_executable(mctools_wakeonlan
+  samples/Wakeonlan.cpp)
+
+target_link_libraries(mctools_wakeonlan PRIVATE mywheelsmctools)
+
+target_compile_options(mctools_wakeonlan PRIVATE
   $<$<CONFIG:Debug>: -Wall -Wextra -pedantic -O0 -g>
   $<$<CONFIG:Release>: -O3 -march=native>
 )

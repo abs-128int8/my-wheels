@@ -3,7 +3,7 @@
 #include <arpa/inet.h>
 #include "mctools/Utils.hpp"
 
-namespace mywheels {
+namespace mywheels::mctools {
   std::uint16_t Utils::calculateChecksum(const std::vector<std::uint8_t> &data) {
     std::uint32_t sum = 0;
     std::uint32_t word = 0;
@@ -56,11 +56,10 @@ namespace mywheels {
           } else {
             std::cout << ".";
           }
-          std::cout << " ";
         }
       }
       std::cout << std::endl;
     }
     std::cout << std::dec;
   }
-} // namespace mywheels
+} // namespace mywheels::mctools

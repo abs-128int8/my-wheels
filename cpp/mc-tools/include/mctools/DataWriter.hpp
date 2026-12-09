@@ -3,25 +3,19 @@
 #include <cstdint>
 #include <string_view>
 #include <vector>
-#include <sys/socket.h>
 
-namespace mywheels {
-  class PacketWriter {
+namespace mywheels::mctools {
+  class DataWriter {
   private:
     static constexpr std::uint32_t SEGMENT_BITS = 0x7F;
     static constexpr std::uint32_t CONTINUE_BIT = 0x80;
     std::vector<std::uint8_t> _buffer;
-    int _packetType = SOCK_STREAM;
-
-    void write(std::vector<std::uint8_t> data);
 
   public:
-    PacketWriter() = default;
-    PacketWriter(int packetType) : _packetType(packetType) {};
-
     void clear();
 
-    void writeFront(std::vector<std::uint8_t> data);
+    void write(const std::vector<std::uint8_t> &data);
+    void writeFront(const std::vector<std::uint8_t> &data);
     static std::vector<std::uint8_t> varInt(std::int32_t value);
 
     void writeVarInt(std::int32_t value);
@@ -35,7 +29,9 @@ namespace mywheels {
     void writeUint64(std::uint64_t value);
     void writeInt64(std::int64_t value);
 
-    // packetId is unused for UDP
-    const std::vector<std::uint8_t> &getPacket(int packetId);
+    const std::vector<std::uint8_t> &getData() const {
+      return _buffer;
+    }
+    const std::vector<std::uint8_t> &getDataJE(int packetId);
   };
-} // namespace mywheels
+} // namespace mywheels::mctools
